@@ -1,20 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-###############################################################################
-# setup.sh — Install project dependencies
-#
-# Add your install commands below (e.g., npm install, pip install, cargo build).
-# This script is run once before grading to set up the environment.
-###############################################################################
-
-# Decompress block fixtures if not already present
-for gz in fixtures/*.dat.gz; do
-  dat="${gz%.gz}"
-  if [[ ! -f "$dat" ]]; then
-    echo "Decompressing $(basename "$gz")..."
-    gunzip -k "$gz"
-  fi
-done
-
+for gz in fixtures/*.dat.gz; do [[ -f "$gz" ]] || continue; dat="${gz%.gz}"; [[ -f "$dat" ]] || gunzip -k "$gz"; done
+go build ./sherlock
+go build ./web/server
 echo "Setup complete"
