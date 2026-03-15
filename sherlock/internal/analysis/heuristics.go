@@ -96,6 +96,30 @@ func ClassifyOpReturnProtocol(script []byte) string {
 	}
 }
 
+// func ClassifyTransaction(heuristics map[string]any) string {
+// 	hasDetection := func(id string) bool {
+// 		payload, ok := heuristics[id].(map[string]any)
+// 		if !ok {
+// 			return false
+// 		}
+// 		detected, _ := payload["detected"].(bool)
+// 		return detected
+// 	}
+
+// 	switch {
+// 	case hasDetection("coinjoin"):
+// 		return "coinjoin"
+// 	case hasDetection("consolidation"):
+// 		return "consolidation"
+// 	case hasDetection("self_transfer"):
+// 		return "self_transfer"
+// 	case hasDetection("change_detection") || hasDetection("round_number_payment"):
+// 		return "simple_payment"
+// 	default:
+// 		return "unknown"
+// 	}
+// }
+
 func ClassifyTransaction(heuristics map[string]any) string {
 	hasDetection := func(id string) bool {
 		payload, ok := heuristics[id].(map[string]any)
@@ -106,15 +130,46 @@ func ClassifyTransaction(heuristics map[string]any) string {
 		return detected
 	}
 
+	getInt := func(id, key string) int {
+		payload, ok := heuristics[id].(map[string]any)
+		if !ok {
+			return 0
+		}
+
+		switch v := payload[key].(type) {
+		case int:
+			return v
+		case int32:
+			return int(v)
+		case int64:
+			return int(v)
+		case float64:
+			return int(v)
+		default:
+			return 0
+		}
+	}
+
 	switch {
 	case hasDetection("coinjoin"):
 		return "coinjoin"
+
 	case hasDetection("consolidation"):
 		return "consolidation"
+
 	case hasDetection("self_transfer"):
 		return "self_transfer"
+
+	case hasDetection("change_detection") && hasDetection("cioh"):
+		outputCount := getInt("change_detection", "output_count")
+		if outputCount >= 3 {
+			return "batch_payment"
+		}
+		return "simple_payment"
+
 	case hasDetection("change_detection") || hasDetection("round_number_payment"):
 		return "simple_payment"
+
 	default:
 		return "unknown"
 	}
